@@ -1,4 +1,5 @@
-#include <Servo.h>\n#include "tracker_logic.h"
+#include <Servo.h>
+#include "tracker_logic.h"
 
 // Directional light readings. Change these pins to match your Arduino Uno setup.
 const byte TOP_LEFT_PIN = A0;
