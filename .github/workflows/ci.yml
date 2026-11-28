@@ -4,13 +4,13 @@ on:
   push:
     branches: [main, "codex/**"]
     paths:
-      - "SolarTracker.ino"
+      - "**.ino"
       - "tracker_logic.h"
       - "tests/**"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
-      - "SolarTracker.ino"
+      - "**.ino"
       - "tracker_logic.h"
       - "tests/**"
       - ".github/workflows/ci.yml"
