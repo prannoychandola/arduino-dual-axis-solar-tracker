@@ -2,7 +2,7 @@
 
 An Arduino Uno project that detects the direction of sunlight and rotates a solar panel toward the brighter direction on both the horizontal and vertical axes.
 
-![Black-and-white wiring and tracking sketch](solar-tracker-wiring.svg)
+![Conceptual sensor signal paths and servo outputs](solar-tracker-wiring.svg)
 
 ## How the tracking logic works
 
@@ -15,9 +15,34 @@ When the difference on an axis is greater than the configured deadband, the corr
 
 The two axes are adjusted independently, so the panel can correct its horizontal and vertical direction during the same update.
 
+## Hardware interfaces and wiring limits
+
+The sketch's configured interface is:
+
+| Component/interface | Pin | Role in the sketch |
+| --- | --- | --- |
+| Top-left light reading | A0 | Left/right and top/bottom comparison |
+| Top-right light reading | A1 | Left/right and top/bottom comparison |
+| Bottom-left light reading | A2 | Left/right and top/bottom comparison |
+| Bottom-right light reading | A3 | Left/right and top/bottom comparison |
+| Azimuth servo signal | D9 | Horizontal position |
+| Elevation servo signal | D10 | Vertical tilt |
+
+The repository does not specify light-sensor part numbers, divider resistor values, servo models, panel mechanics, or a measured power budget. The SVG is a signal-flow overview, not a complete electrical schematic or bill of materials. Provide each analog input with a sensor/module output within the Uno's allowed input range; a bare LDR needs a suitable divider circuit. Power both servos from a supply sized for their load and connect that supply's ground to Arduino GND. Do not assume the Uno's 5 V pin can power both servos safely.
+
+## Calibration and first movement
+
+1. Keep the panel linkage unloaded. Power the board and let setup command both servos to `START_ANGLE` (90° by default); mount each servo horn so the panel is centered at that position.
+2. Confirm the four sensor outputs change with light and that A0–A3 match the physical top-left, top-right, bottom-left, and bottom-right positions.
+3. Illuminate or shade one side at a time. If an axis moves away from the brighter side, set its `REVERSE_*` flag to `true`.
+4. Set `MIN_ANGLE` and `MAX_ANGLE` to the safe travel range of the actual mount. Keep `START_ANGLE` inside that range.
+5. Use the 9600-baud Serial Monitor to observe the paired readings and angles. Increase `LIGHT_DEADBAND` if sensor noise causes hunting; tune using your actual sensor and light conditions.
+
+These steps are a calibration procedure, not a recorded test result. The repository contains no physical build photos or solar-output measurements, so it makes no claims about energy gains or field performance.
+
 ## Sketch
 
-Open [SolarTracker.ino](SolarTracker.ino) in the Arduino IDE, select **Arduino Uno**, and upload the sketch.
+Open [arduino-dual-axis-solar-tracker.ino](arduino-dual-axis-solar-tracker.ino) in the Arduino IDE, select **Arduino Uno**, and upload the sketch.
 
 The default sketch pin mapping is:
 
@@ -48,6 +73,19 @@ Move each axis one step toward its brighter side
 Repeat
 ```
 
-## Project
+## Tests and build checks
 
-This is a learning project demonstrating Arduino-based sunlight detection and dual-axis tracking logic.
+The axis decision is in `tracker_logic.h`, a small hardware-independent function used by the sketch.
+
+Compile and run its host tests with a C++11 compiler:
+
+```bash
+g++ -std=c++11 -Wall -Wextra -Werror -pedantic tests/test_tracker_logic.cpp -o test-tracker-logic
+./test-tracker-logic
+```
+
+GitHub Actions runs those tests and compiles `arduino-dual-axis-solar-tracker.ino` for Arduino Uno using the official `arduino/compile-sketches` action. A successful compile verifies the code and library interface; it does not verify sensor wiring, servo direction, mechanical travel, or outdoor performance.
+
+## Project status
+
+This is a learning prototype demonstrating Arduino-based sunlight sensing and independent dual-axis servo corrections. The repository has a sketch and conceptual signal-flow diagram, but no verified component bill of materials, physical build photos, calibration log, or measured energy output. Do not interpret the code demo as an experimentally validated solar-yield improvement.

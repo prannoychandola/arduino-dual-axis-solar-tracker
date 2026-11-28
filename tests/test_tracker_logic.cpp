@@ -1,0 +1,21 @@
+#include <cassert>
+#include "../tracker_logic.h"
+
+int main() {
+  // Differences at or inside the deadband are ignored.
+  assert(trackerNextAngle(90, 500, 465, 35, 1, 10, 170, false) == 90);
+  assert(trackerNextAngle(90, 500, 464, 35, 1, 10, 170, false) == 91);
+
+  // A brighter left/top side nudges the corresponding axis positive.
+  assert(trackerNextAngle(90, 700, 200, 35, 1, 10, 170, false) == 91);
+  assert(trackerNextAngle(90, 200, 700, 35, 1, 10, 170, false) == 89);
+
+  // Reversal is independently configurable for either axis.
+  assert(trackerNextAngle(90, 700, 200, 35, 1, 10, 170, true) == 89);
+
+  // Bounds are enforced and no servo movement is requested beyond them.
+  assert(trackerNextAngle(170, 700, 200, 35, 1, 10, 170, false) == 170);
+  assert(trackerNextAngle(10, 200, 700, 35, 1, 10, 170, false) == 10);
+  assert(trackerNextAngle(90, 700, 200, 5, 4, 10, 170, false) == 94);
+  assert(trackerNextAngle(90, 700, 200, 5, 4, 100, 80, false) == 90);
+}
