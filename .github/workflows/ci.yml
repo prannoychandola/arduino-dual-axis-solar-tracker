@@ -1,0 +1,41 @@
+name: Sketch checks
+
+on:
+  push:
+    branches: [main, "codex/**"]
+    paths:
+      - "SolarTracker.ino"
+      - "tracker_logic.h"
+      - "tests/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "SolarTracker.ino"
+      - "tracker_logic.h"
+      - "tests/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compile and run host logic tests
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -pedantic tests/test_tracker_logic.cpp -o /tmp/test-tracker-logic
+          /tmp/test-tracker-logic
+
+  arduino-uno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compile for Arduino Uno
+        uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:avr:uno
+          sketch-paths: |
+            .
