@@ -1,4 +1,4 @@
-#include <Servo.h>
+#include <Servo.h>\n#include "tracker_logic.h"
 
 // Directional light readings. Change these pins to match your Arduino Uno setup.
 const byte TOP_LEFT_PIN = A0;
@@ -33,9 +33,7 @@ int readAverage(byte pinA, byte pinB) {
   return (analogRead(pinA) + analogRead(pinB)) / 2;
 }
 
-int clampAngle(int angle) {
-  return constrain(angle, MIN_ANGLE, MAX_ANGLE);
-}
+
 
 void setup() {
   azimuthServo.attach(AZIMUTH_SERVO_PIN);
@@ -63,22 +61,20 @@ void loop() {
 
   bool changed = false;
 
-  if (abs(leftLight - rightLight) > LIGHT_DEADBAND) {
-    int direction = (leftLight > rightLight) ? 1 : -1;
-    if (REVERSE_AZIMUTH) {
-      direction = -direction;
-    }
-    azimuthAngle = clampAngle(azimuthAngle + direction * ANGLE_STEP);
+  const int nextAzimuth = trackerNextAngle(
+      azimuthAngle, leftLight, rightLight, LIGHT_DEADBAND, ANGLE_STEP,
+      MIN_ANGLE, MAX_ANGLE, REVERSE_AZIMUTH);
+  if (nextAzimuth != azimuthAngle) {
+    azimuthAngle = nextAzimuth;
     azimuthServo.write(azimuthAngle);
     changed = true;
   }
 
-  if (abs(topLight - bottomLight) > LIGHT_DEADBAND) {
-    int direction = (topLight > bottomLight) ? 1 : -1;
-    if (REVERSE_ELEVATION) {
-      direction = -direction;
-    }
-    elevationAngle = clampAngle(elevationAngle + direction * ANGLE_STEP);
+  const int nextElevation = trackerNextAngle(
+      elevationAngle, topLight, bottomLight, LIGHT_DEADBAND, ANGLE_STEP,
+      MIN_ANGLE, MAX_ANGLE, REVERSE_ELEVATION);
+  if (nextElevation != elevationAngle) {
+    elevationAngle = nextElevation;
     elevationServo.write(elevationAngle);
     changed = true;
   }
