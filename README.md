@@ -42,7 +42,7 @@ These steps are a calibration procedure, not a recorded test result. The reposit
 
 ## Sketch
 
-Open [SolarTracker.ino](SolarTracker.ino) in the Arduino IDE, select **Arduino Uno**, and upload the sketch.
+Open [arduino-dual-axis-solar-tracker.ino](arduino-dual-axis-solar-tracker.ino) in the Arduino IDE, select **Arduino Uno**, and upload the sketch.
 
 The default sketch pin mapping is:
 
@@ -84,7 +84,7 @@ g++ -std=c++11 -Wall -Wextra -Werror -pedantic tests/test_tracker_logic.cpp -o t
 ./test-tracker-logic
 ```
 
-GitHub Actions runs those tests and compiles `SolarTracker.ino` for Arduino Uno using the official `arduino/compile-sketches` action. A successful compile verifies the code and library interface; it does not verify sensor wiring, servo direction, mechanical travel, or outdoor performance.
+GitHub Actions runs those tests and compiles `arduino-dual-axis-solar-tracker.ino` for Arduino Uno using the official `arduino/compile-sketches` action. A successful compile verifies the code and library interface; it does not verify sensor wiring, servo direction, mechanical travel, or outdoor performance.
 
 ## Project status
 
