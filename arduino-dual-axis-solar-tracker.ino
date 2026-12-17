@@ -15,6 +15,7 @@ const byte ELEVATION_SERVO_PIN = 10;
 const int START_ANGLE = 90;
 const int MIN_ANGLE = 10;
 const int MAX_ANGLE = 170;
+const byte SAMPLES_PER_SENSOR = 4;    // Average short bursts to reduce ADC noise.
 const int LIGHT_DEADBAND = 35;       // Ignore small differences to prevent jitter.
 const int ANGLE_STEP = 1;             // Degrees moved per correction.
 const unsigned long UPDATE_INTERVAL_MS = 50;
@@ -30,11 +31,13 @@ int azimuthAngle = START_ANGLE;
 int elevationAngle = START_ANGLE;
 unsigned long lastUpdate = 0;
 
-int readAverage(byte pinA, byte pinB) {
-  return (analogRead(pinA) + analogRead(pinB)) / 2;
+int readSensor(byte pin) {
+  long sum = 0;
+  for (byte sample = 0; sample < SAMPLES_PER_SENSOR; ++sample) {
+    sum += analogRead(pin);
+  }
+  return static_cast<int>(sum / SAMPLES_PER_SENSOR);
 }
-
-
 
 void setup() {
   azimuthServo.attach(AZIMUTH_SERVO_PIN);
@@ -52,13 +55,16 @@ void loop() {
   }
   lastUpdate = millis();
 
-  // Compare light from the left and right sides for horizontal tracking.
-  const int leftLight = readAverage(TOP_LEFT_PIN, BOTTOM_LEFT_PIN);
-  const int rightLight = readAverage(TOP_RIGHT_PIN, BOTTOM_RIGHT_PIN);
+  // Capture every sensor once per update. Both axes use the same averaged snapshot.
+  const int topLeft = readSensor(TOP_LEFT_PIN);
+  const int topRight = readSensor(TOP_RIGHT_PIN);
+  const int bottomLeft = readSensor(BOTTOM_LEFT_PIN);
+  const int bottomRight = readSensor(BOTTOM_RIGHT_PIN);
 
-  // Compare light from the top and bottom for vertical tracking.
-  const int topLight = readAverage(TOP_LEFT_PIN, TOP_RIGHT_PIN);
-  const int bottomLight = readAverage(BOTTOM_LEFT_PIN, BOTTOM_RIGHT_PIN);
+  const int leftLight = (topLeft + bottomLeft) / 2;
+  const int rightLight = (topRight + bottomRight) / 2;
+  const int topLight = (topLeft + topRight) / 2;
+  const int bottomLight = (bottomLeft + bottomRight) / 2;
 
   bool changed = false;
 

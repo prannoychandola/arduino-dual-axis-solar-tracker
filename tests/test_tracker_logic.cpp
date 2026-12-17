@@ -18,4 +18,9 @@ int main() {
   assert(trackerNextAngle(10, 200, 700, 35, 1, 10, 170, false) == 10);
   assert(trackerNextAngle(90, 700, 200, 5, 4, 10, 170, false) == 94);
   assert(trackerNextAngle(90, 700, 200, 5, 4, 100, 80, false) == 90);
+  // Recover invalid angle state even with balanced light.
+  assert(trackerNextAngle(181, 400, 400, 35, 1, 10, 170, false) == 170);
+  assert(trackerNextAngle(0, 400, 400, 35, 1, 10, 170, true) == 10);
+  assert(trackerNextAngle(169, 700, 200, 5, 4, 10, 170, false) == 170);
+  assert(trackerNextAngle(11, 200, 700, 5, 4, 10, 170, false) == 10);
 }

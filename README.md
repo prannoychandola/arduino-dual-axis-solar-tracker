@@ -89,3 +89,5 @@ GitHub Actions runs those tests and compiles `arduino-dual-axis-solar-tracker.in
 ## Project status
 
 This is a learning prototype demonstrating Arduino-based sunlight sensing and independent dual-axis servo corrections. The repository has a sketch and conceptual signal-flow diagram, but no verified component bill of materials, physical build photos, calibration log, or measured energy output. Do not interpret the code demo as an experimentally validated solar-yield improvement.
+
+**Sampling and bounds:** Each update averages four ADC readings per sensor and reuses that one four-sensor snapshot for both axes. The control function clamps an out-of-range angle even under balanced light. Host regression tests cover these limits; physical behavior still requires calibration and testing on the actual mount.

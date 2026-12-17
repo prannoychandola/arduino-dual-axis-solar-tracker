@@ -16,7 +16,10 @@ inline int trackerNextAngle(
     return currentAngle;
   }
 
-  const int difference = positiveLight - negativeLight;
+  // Promote before subtracting so extreme int inputs cannot overflow on AVR.
+  const long difference = static_cast<long>(positiveLight) - static_cast<long>(negativeLight);
+  if (currentAngle < minimumAngle) return minimumAngle;
+  if (currentAngle > maximumAngle) return maximumAngle;
   if (difference <= deadband && difference >= -deadband) {
     return currentAngle;
   }
