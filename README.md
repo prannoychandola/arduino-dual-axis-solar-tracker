@@ -1,6 +1,10 @@
 # Arduino Uno Dual-Axis Solar Tracker
 
-An Arduino Uno project that detects the direction of sunlight and rotates a solar panel toward the brighter direction on both the horizontal and vertical axes.
+[![CI](https://github.com/prannoychandola/arduino-dual-axis-solar-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/prannoychandola/arduino-dual-axis-solar-tracker/actions/workflows/ci.yml)
+
+An embedded C++ control prototype for Arduino Uno that compares four directional light readings and adjusts two servo axes toward the brighter side. It separates the hardware-independent tracking decision from sensor acquisition and servo actuation, making the controller testable on a host computer.
+
+**Status:** firmware and host regression checks are implemented. A physical installation, electrical schematic, and quantified energy-yield improvement have not been verified.
 
 ![Conceptual sensor signal paths and servo outputs](solar-tracker-wiring.svg)
 
@@ -50,6 +54,21 @@ The default sketch pin mapping is:
 - Horizontal and vertical servo signals: D9 and D10
 
 Change the pin constants near the top of the sketch if your setup uses different pins. The code uses Arduino's built-in `Servo.h` library.
+
+## Default configuration
+
+| Constant | Default | Purpose |
+| --- | ---: | --- |
+| `SAMPLES_PER_SENSOR` | 4 | Average ADC readings per sensor |
+| `START_ANGLE` | 90° | Initial center position |
+| `MIN_ANGLE` / `MAX_ANGLE` | 10° / 170° | Configured travel bounds; calibrate to actual linkage |
+| `LIGHT_DEADBAND` | 35 ADC counts | Suppress small directional differences |
+| `ANGLE_STEP` | 1° | Movement per correction |
+| `UPDATE_INTERVAL_MS` | 50 ms | Control update interval |
+| `SERIAL_INTERVAL_MS` | 250 ms | Limit diagnostic output frequency |
+| `MIN_MEAN_LIGHT` | 0 (disabled) | Optional low-light hold; requires calibration |
+
+The sketch uses one averaged four-sensor snapshot for both axes and compile-time checks for invalid tuning settings. The shared tracking function is in [tracker_logic.h](tracker_logic.h), with host regression coverage in [tests/test_tracker_logic.cpp](tests/test_tracker_logic.cpp).
 
 ## Tuning
 
