@@ -19,6 +19,15 @@ const byte SAMPLES_PER_SENSOR = 4;    // Average short bursts to reduce ADC nois
 const int LIGHT_DEADBAND = 35;       // Ignore small differences to prevent jitter.
 const int ANGLE_STEP = 1;             // Degrees moved per correction.
 const unsigned long UPDATE_INTERVAL_MS = 50;
+const unsigned long SERIAL_INTERVAL_MS = 250;
+const int MIN_MEAN_LIGHT = 0; // Disabled until calibrated for the actual LDR circuit.
+
+static_assert(SAMPLES_PER_SENSOR > 0, "Sensor sample count must be positive");
+static_assert(MIN_ANGLE >= 0 && MAX_ANGLE <= 180 && MIN_ANGLE <= START_ANGLE &&
+              START_ANGLE <= MAX_ANGLE, "Servo angle configuration is invalid");
+static_assert(LIGHT_DEADBAND >= 0 && ANGLE_STEP > 0, "Tracking increments are invalid");
+static_assert(MIN_MEAN_LIGHT >= 0 && MIN_MEAN_LIGHT <= 1023, "ADC threshold is invalid");
+static_assert(UPDATE_INTERVAL_MS > 0 && SERIAL_INTERVAL_MS > 0, "Intervals must be positive");
 
 // Flip either direction if that axis turns away from the brighter side.
 const bool REVERSE_AZIMUTH = false;
@@ -30,6 +39,7 @@ Servo elevationServo;
 int azimuthAngle = START_ANGLE;
 int elevationAngle = START_ANGLE;
 unsigned long lastUpdate = 0;
+unsigned long lastLog = 0;
 
 int readSensor(byte pin) {
   long sum = 0;
@@ -66,26 +76,33 @@ void loop() {
   const int topLight = (topLeft + topRight) / 2;
   const int bottomLight = (bottomLeft + bottomRight) / 2;
 
+  const bool enoughLight = trackerHasEnoughLight(topLeft, topRight, bottomLeft,
+                                                 bottomRight, MIN_MEAN_LIGHT);
   bool changed = false;
+  if (enoughLight) {
 
-  const int nextAzimuth = trackerNextAngle(
-      azimuthAngle, leftLight, rightLight, LIGHT_DEADBAND, ANGLE_STEP,
-      MIN_ANGLE, MAX_ANGLE, REVERSE_AZIMUTH);
-  if (nextAzimuth != azimuthAngle) {
-    azimuthAngle = nextAzimuth;
-    azimuthServo.write(azimuthAngle);
-    changed = true;
+    const int nextAzimuth = trackerNextAngle(
+        azimuthAngle, leftLight, rightLight, LIGHT_DEADBAND, ANGLE_STEP,
+        MIN_ANGLE, MAX_ANGLE, REVERSE_AZIMUTH);
+    if (nextAzimuth != azimuthAngle) {
+      azimuthAngle = nextAzimuth;
+      azimuthServo.write(azimuthAngle);
+      changed = true;
+    }
+
+    const int nextElevation = trackerNextAngle(
+        elevationAngle, topLight, bottomLight, LIGHT_DEADBAND, ANGLE_STEP,
+        MIN_ANGLE, MAX_ANGLE, REVERSE_ELEVATION);
+    if (nextElevation != elevationAngle) {
+      elevationAngle = nextElevation;
+      elevationServo.write(elevationAngle);
+      changed = true;
+    }
+
   }
-
-  const int nextElevation = trackerNextAngle(
-      elevationAngle, topLight, bottomLight, LIGHT_DEADBAND, ANGLE_STEP,
-      MIN_ANGLE, MAX_ANGLE, REVERSE_ELEVATION);
-  if (nextElevation != elevationAngle) {
-    elevationAngle = nextElevation;
-    elevationServo.write(elevationAngle);
-    changed = true;
-  }
-
+  // Serial diagnostics are rate-limited independently of the control loop.
+  if (lastUpdate - lastLog < SERIAL_INTERVAL_MS) return;
+  lastLog = lastUpdate;
   // Serial output makes it easier to tune the deadband and rotation directions.
   Serial.print("L/R: ");
   Serial.print(leftLight);
@@ -99,7 +116,9 @@ void loop() {
   Serial.print(azimuthAngle);
   Serial.print("/");
   Serial.print(elevationAngle);
-  if (changed) {
+  if (!enoughLight) {
+    Serial.print("  low-light hold");
+  } else if (changed) {
     Serial.print("  tracking");
   }
   Serial.println();

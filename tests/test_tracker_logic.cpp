@@ -2,6 +2,22 @@
 #include "../tracker_logic.h"
 
 int main() {
+  assert(trackerHasEnoughLight(0, 0, 0, 0, 0));
+  assert(!trackerHasEnoughLight(10, 20, 10, 20, 16));
+  assert(trackerHasEnoughLight(10, 20, 10, 20, 15));
+  // Property check over a grid of real ADC values and allowed angles.
+  for (int angle = 10; angle <= 170; angle += 4) {
+    for (int left = 0; left <= 1023; left += 31) {
+      for (int right = 0; right <= 1023; right += 47) {
+        for (int reverse = 0; reverse <= 1; ++reverse) {
+          int next = trackerNextAngle(angle, left, right, 35, 1, 10, 170, reverse);
+          assert(next >= 10 && next <= 170);
+          assert(next >= angle - 1 && next <= angle + 1);
+          if (left - right <= 35 && right - left <= 35) assert(next == angle);
+        }
+      }
+    }
+  }
   // Differences at or inside the deadband are ignored.
   assert(trackerNextAngle(90, 500, 465, 35, 1, 10, 170, false) == 90);
   assert(trackerNextAngle(90, 500, 464, 35, 1, 10, 170, false) == 91);

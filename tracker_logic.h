@@ -1,6 +1,14 @@
 #ifndef TRACKER_LOGIC_H
 #define TRACKER_LOGIC_H
 
+// Optional low-light guard: zero threshold retains the original always-track policy.
+inline bool trackerHasEnoughLight(int topLeft, int topRight, int bottomLeft,
+                                  int bottomRight, int minimumMeanLight) {
+  if (minimumMeanLight <= 0) return true;
+  const long total = static_cast<long>(topLeft) + topRight + bottomLeft + bottomRight;
+  return total >= 4L * minimumMeanLight;
+}
+
 // Returns the bounded next servo angle for one axis.
 // positiveLight is the sensor pair on the named positive side (left or top).
 inline int trackerNextAngle(
